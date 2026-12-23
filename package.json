@@ -1,0 +1,1 @@
+{"name":"noctramidi","private":true,"type":"module","scripts":{"build":"node build.js","test":"node --test","start":"npm run build && node -e \"require('child_process').exec('start dist/index.html')\""},"dependencies":{"lucide":"^1.96.0","midi-file":"^1.2.4"},"devDependencies":{"esbuild":"^0.28.2","playwright":"^1.66.1","prettier":"^3.10.3"}}
