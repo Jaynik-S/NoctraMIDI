@@ -41,25 +41,35 @@ Everything runs in your browser. MIDI files stay on your device, and the offline
 
 ## Listen without changing the file
 
-Slow a tricky run to **0.25×**, or audition individual keys and notes. **Grand Piano** is the default. Concert Grand, Modern Piano, Intimate Upright, and Soft Felt shape the same stereo recordings with different attacks, filters, dynamics, and room responses.
+Preview passages at **0.25×–2×** speed, scrub straight to any moment, or audition single keys and notes while editing. Five presets (**Grand Piano**, Concert Grand, Modern Piano, Intimate Upright, and Soft Felt) reshape the same embedded stereo recordings with different attacks, filters, dynamics, and room responses.
 
-For dry transcriptions, switch **Auto-Sustain** on during playback. It considers both hands, holds compatible harmonies, and looks for bass changes, clashes, and rests where the pedal should lift. Compare by ear on fast or deliberately detached passages. It starts off, and the browser remembers your pedal and piano preferences when local storage is available.
-
-**Auto-Sustain affects timeline playback only.** It leaves key previews, note lengths, edit history, and exported MIDI untouched.
+Switch **Auto-Sustain** on to make dry transcriptions ring more naturally during playback. It defaults to off, remembers your pedal and piano choices locally, and leaves recorded CC64 pedaling, key previews, note lengths, edit history, and exported `.mid` files untouched.
 
 ## How it works
 
-When you move a note, the [editor](src/app.js) compares its new pitch and ticks with an immutable original. The [Canvas renderer](src/view.js) draws both positions against the same A0–C8 keyboard. Two paths then use the edited notes.
+NoctraMIDI separates what you **edit and export** from what you **hear**, keeping every change reversible and visible against the imported file.
 
-- **Playback** converts ticks through the tempo map. The [pedal resolver](src/pedal.js) calculates a separate sounding end for each note, and the [Web Audio sampler](src/audio.js) schedules the recording and release.
-- **Export** uses the edited key-down and key-up ticks. The [MIDI writer](src/midi.js) merges them with the source tracks, channels, timing, tempo changes, time signatures, and retained controller events.
+```mermaid
+flowchart LR
+  MIDI[".mid input"] --> Orig["Immutable original"]
+  MIDI --> Edits["Edited notes"]
+  Orig & Edits --> Diff["Diff & Canvas view"]
+  Edits --> Pedal["Recorded CC64 / Auto-Sustain"]
+  Pedal --> Audio["Web Audio sampler"]
+  Edits --> Export[".mid export (metadata preserved)"]
+```
+
+- **Snapshot & diff tracking** — Import freezes a baseline map of the original notes. Each commit diffs current notes against it to flag `deleted`, `moved` (pitch, start, or duration), `added`, and `velocity` changes. With Snap off, dragging within 3 px of a note's original edge snaps it back; matching the original pitch and timing clears the ghost automatically, and right-clicking a red outline or ghost restores it after confirmation.
+- **Falling-notes rendering** — The Canvas maps every tick to vertical position above the A0–C8 strike line (`strike − (tick − currentTick) × scale`). Rendering, pointer hit-testing, and diff overlays all share the same coordinates, so bars stay locked to their piano keys as you scroll and zoom.
+- **Playback & Auto-Sustain** — A 120 ms lookahead scheduler plays the 30 embedded stereo piano recordings through Web Audio. When **Auto-Sustain** is enabled, it analyzes both hands together (excluding channel 10 percussion and out-of-range pitches) for chord compatibility, bass shifts, dissonance, and rests—yielding to any channel with a recorded CC64 pedal-down event.
+- **Metadata-preserving export** — Writing a `.mid` file merges the edited key-down and key-up ticks (never pedal-extended sounding ends) back into the original tracks, channels, PPQ, tempo changes, time signatures, and retained controller events.
 
 <details>
 <summary>MIDI handling and limitations</summary>
 
-- [Pedal inference](src/auto-sustain.js) respects the entire performance on any channel with a recorded CC64 pedal-down event. An isolated pedal-off reset allows inference. General MIDI percussion on channel 10 and pitches outside A0–C8 are excluded from inference.
-- Notes outside the keyboard range survive export. Overlapping notes of the same pitch on the same track and channel pair in arrival order.
-- Program changes and other controllers are retained but do not drive the piano sampler. Export normalizes event ordering and note-off velocities.
+- An isolated CC64 = 0 reset does not block Auto-Sustain inference; any pedal-down event reserves that channel's full performance.
+- Notes outside A0–C8 survive export. Overlapping notes of the same pitch on the same track and channel pair in arrival order.
+- Program changes and other controllers are retained on export but do not drive the piano sampler. Export normalizes event ordering and note-off velocities.
 
 </details>
 
@@ -91,9 +101,8 @@ The Node tests cover MIDI round trips and pedal inference. The Chromium checks e
 
 </details>
 
-## License and credits
+## License
 
-This repository has no root license for the application code. The `private` flag in [package.json](package.json) prevents npm publication.
+Released under the [MIT License](LICENSE).
 
-- **Piano recordings** · [Salamander Grand Piano](https://github.com/Tonejs/audio/tree/master/salamander) by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The 30 stereo Yamaha C5 MP3s are renamed by MIDI pitch and embedded unchanged. The sampler models velocity from one recorded layer. See the [sample notice](src/piano/NOTICE.txt).
-- **Icons and MIDI I/O** · [Lucide](https://lucide.dev/) and [midi-file](https://github.com/carter-thaxton/midi-file). Their license notices are included in the standalone build.
+Piano samples: [Salamander Grand Piano](https://github.com/Tonejs/audio/tree/master/salamander) by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), unchanged MP3s renamed by MIDI pitch — see [NOTICE.txt](src/piano/NOTICE.txt)).
