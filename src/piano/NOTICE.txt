@@ -1,0 +1,6 @@
+Salamander Grand Piano (Yamaha C5) by Alexander Holm
+Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+Source: https://github.com/Tonejs/audio/tree/master/salamander
+30 stereo MP3 recordings, renamed by MIDI key number. Audio files unchanged.
+NoctraMIDI transposes and processes the recordings in the browser.

@@ -5,6 +5,7 @@ const js = (
   await build({
     entryPoints: ["src/app.js"],
     bundle: true,
+    loader: { ".mp3": "base64" },
     minify: true,
     write: false,
     legalComments: "inline",
@@ -15,6 +16,8 @@ mkdirSync("dist", { recursive: true });
 writeFileSync(
   "dist/index.html",
   "<!--\n" +
+    read("src/piano/NOTICE.txt") +
+    "\n" +
     read("node_modules/lucide/LICENSE") +
     read("node_modules/midi-file/LICENSE.md") +
     "-->\n" +
@@ -24,4 +27,3 @@ writeFileSync(
       .replace("STYLE", read("src/style.css"))
       .replace("SCRIPT", () => js),
 );
-
