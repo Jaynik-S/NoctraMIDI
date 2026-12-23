@@ -113,22 +113,37 @@ function promptUser(title, body = "", action) {
   };
   dialog.showModal();
 }
-$("help").onclick = () =>
-  promptUser(
-    "Editing shortcuts",
-    `Space     Play or pause
-Home     Return to start
-Scroll up     Move forward in time
-Ctrl / ⌘ + scroll     Zoom
-Double-click empty lane     Add note
-Drag empty space     Select a group
-Shift / Ctrl / ⌘ + click     Toggle selection
-Drag note or edge     Move or resize
-Delete / Backspace     Delete selection
-Right-click outline     Restore original
-Ctrl / ⌘ + Z / Y     Undo / redo
-Escape     Cancel drag or deselect`,
-  );
+$("help").onclick = () => {
+  promptUser("Editing shortcuts");
+  const shortcuts = document.createElement("dl");
+  for (const [action, keys] of [
+    ["Play or pause", "Space"],
+    ["Return to start", "Home"],
+    ["Move forward in time", "Scroll up"],
+    ["Zoom", "Ctrl / ⌘ + scroll"],
+    ["Add note", "Double-click empty lane"],
+    ["Select group", "Drag empty space"],
+    ["Toggle selection", "Shift / Ctrl / ⌘ + click"],
+    ["Move or resize", "Drag note or edge"],
+    ["Delete selection", "Delete / Backspace"],
+    ["Restore original", "Right-click outline"],
+    ["Undo or redo", "Ctrl / ⌘ + Z / Y"],
+    ["Deselect or cancel drag", "Esc"],
+  ]) {
+    const dt = document.createElement("dt"),
+      dd = document.createElement("dd");
+    dt.textContent = action;
+    dd.textContent = keys;
+    shortcuts.append(dt, dd);
+  }
+  dialog.querySelector("article").append(shortcuts);
+};
+function paintRange(input) {
+  const fraction =
+    (input.valueAsNumber - Number(input.min)) /
+    (Number(input.max) - Number(input.min));
+  input.style.setProperty("--progress", (fraction * 100).toFixed(3) + "%");
+}
 let scrollTarget;
 let song,
   original,
@@ -180,6 +195,7 @@ function load(data, name) {
   v.tick = 0;
   focus = drag = null;
   $("filename").textContent = name;
+  $("filename").title = name;
   document.body.classList.remove("empty");
   hidden.clear();
   lanes.clear();
@@ -208,11 +224,12 @@ function load(data, name) {
       inspect();
       draw();
     };
-    label.append(
-      box,
-      dot,
-      (song.tracks[n.track] || "Piano") + " · Ch " + (n.channel + 1),
-    );
+    const trackName = document.createElement("span");
+    trackName.textContent = song.tracks[n.track] || "Piano";
+    trackName.title = trackName.textContent;
+    const channel = document.createElement("small");
+    channel.textContent = "Ch " + (n.channel + 1);
+    label.append(box, dot, trackName, channel);
     $("layers").append(label);
   }
   $("info").textContent =
@@ -227,15 +244,20 @@ function load(data, name) {
   setZoom(1);
   refresh();
 }
-$("tracks").onclick = () => {
-  const b = $("tracks").getBoundingClientRect();
-  $("layers").style.cssText =
-    "top:" +
-    (b.bottom + 6) +
-    "px;right:" +
-    Math.max(6, innerWidth - b.right - 70) +
-    "px";
-};
+function positionTracks() {
+  const panel = $("layers");
+  if (!panel.matches(":popover-open")) return;
+  const trigger = $("tracks").getBoundingClientRect();
+  const left = clamp(
+    trigger.left + trigger.width / 2 - panel.offsetWidth / 2,
+    8,
+    innerWidth - panel.offsetWidth - 8,
+  );
+  panel.style.left = Math.round(left) + "px";
+  panel.style.top = trigger.bottom + 6 + "px";
+}
+$("layers").addEventListener("toggle", positionTracks);
+window.addEventListener("resize", positionTracks);
 $("sample").onclick = () => load(sample(), "Nocturne in E minor.mid");
 $("open").onclick = $("browse").onclick = () => $("file").click();
 async function read(file) {
@@ -287,6 +309,7 @@ function inspect() {
     vel = group[0].velocity;
   $("count").textContent = group.length + " selected";
   $("velocity").value = vel;
+  paintRange($("velocity"));
   document.querySelector("output").value = group.some((n) => n.velocity !== vel)
     ? "Mix"
     : vel;
@@ -328,6 +351,7 @@ function refresh() {
     .filter(([k, n]) => k !== "velocity" || n)
     .map(([k, n]) => n + " " + k)
     .join(" · ");
+  $("summary").title = $("summary").textContent;
   $("undo").disabled = !past.length;
   $("redo").disabled = !future.length;
   $("prev").disabled = $("next").disabled = !changes.length;
@@ -365,8 +389,10 @@ $("undo").onclick = () => history(past, future, 0);
 $("redo").onclick = () => history(future, past, 1);
 const group = () => [...selected].map((id) => notes.get(id));
 $("remove").onclick = () => commit(group().map((n) => [n, null]));
-$("velocity").oninput = (e) =>
-  (document.querySelector("output").value = e.target.value);
+$("velocity").oninput = (e) => {
+  paintRange(e.target);
+  document.querySelector("output").value = e.target.value;
+};
 $("velocity").onchange = (e) =>
   commit(group().map((n) => [n, { ...n, velocity: +e.target.value }]));
 $("snap").onclick = () => {
@@ -553,6 +579,7 @@ function draw() {
     if ($("info").textContent !== info) $("info").textContent = info;
     $("now").textContent = format(s);
     $("seek").value = s;
+    paintRange($("seek"));
     const limit = v.tick + v.strike / v.scale;
     for (const item of ordered) {
       const n = drag ? notes.get(item.id) : item;

@@ -152,7 +152,7 @@ export function piano(active) {
         active.get(k.pitch) || (black ? "#17212d" : "#dce5eb"),
         black ? "#070d14" : null,
       );
-      if (black)
+      if (black && unit >= 12)
         line(
           r.x + 1,
           strike + bh - 7,
@@ -160,11 +160,15 @@ export function piano(active) {
           strike + bh - 7,
           "#415061",
         );
-      if (k.pitch % 12 === 0) {
+      if (k.pitch % 12 === 0 && unit >= 14 && bh >= 42) {
         c.fillStyle = "#455361";
-        c.font = "bold 10px Arial";
+        c.font = "600 10px Segoe UI, sans-serif";
         c.textAlign = "center";
-        c.fillText("C" + (k.pitch / 12 - 1), x, h - 10);
+        c.fillText(
+          "C" + (k.pitch / 12 - 1),
+          Math.round(x),
+          h - Math.round(bh * 0.14),
+        );
         c.textAlign = "start";
       }
     }

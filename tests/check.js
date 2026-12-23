@@ -16,8 +16,35 @@ try {
   await p.waitForTimeout(180);
   await p.screenshot({ path: "artifacts/empty.png" });
   await p.click("#sample");
-  await p.waitForTimeout(180);
+  await p.waitForSelector("#play:enabled", { timeout: 10000 });
   await p.screenshot({ path: "artifacts/loaded.png" });
+  await p.click("#help");
+  assert.equal(await p.locator("dialog dt").count(), 12);
+  await p.keyboard.press("Escape");
+  for (const width of [360, 430, 768, 900, 1024, 1240]) {
+    await p.setViewportSize({ width, height: 760 });
+    const clipped = await p.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          "header, nav, footer, .timeline, .tools, .transport",
+        ),
+      ]
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => el.className || el.tagName),
+    );
+    assert.deepEqual(
+      clipped,
+      [],
+      "Controls overflow at " + width + "px: " + clipped,
+    );
+    assert.ok((await p.locator("#seek").boundingBox()).width >= 60);
+  }
+  await p.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
   const box = await p.locator("canvas").boundingBox();
   console.log(box, await p.locator("#summary").innerText());
   const strike =
@@ -118,7 +145,8 @@ try {
     window.dispatchEvent(new DragEvent("drop", { dataTransfer }));
   }, Array.from(dense));
   await p.getByText("Dense.midi").waitFor();
-  await p.locator("#seek").click({ position: { x: 425, y: 2 } });
+  await p.locator("#seek").click();
+  assert.ok(Number(await p.inputValue("#seek")) > 0);
   await p.click("#play");
   const fps = await p.evaluate(async () => {
     const start = performance.now();
@@ -137,4 +165,3 @@ try {
 } finally {
   await browser.close();
 }
-

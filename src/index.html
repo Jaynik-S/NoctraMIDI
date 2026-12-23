@@ -19,51 +19,61 @@
       <input type="file" accept=".mid,.midi" hidden id="file" />
       <small id="loading" role="status">Loading piano&hellip;</small>
     </header>
-    <nav class="loaded">
-      <button id="home" title="Return to start"></button
-      ><button id="play" class="primary" title="Play / pause (Space)"></button>
-      <select id="speed" aria-label="Playback speed">
-        <option>0.25×</option>
-        <option>0.5×</option>
-        <option>0.75×</option>
-        <option selected>1×</option>
-        <option>1.25×</option>
-        <option>1.5×</option>
-        <option>2×</option>
-      </select>
-      <select id="sound" aria-label="Piano sound" title="Piano sound">
-        <option value="grand">Grand Piano</option>
-        <option value="concert">Concert Grand</option>
-        <option value="modern">Modern Piano</option>
-        <option value="upright">Intimate Upright</option>
-        <option value="felt">Soft Felt</option>
-      </select>
-      <time id="now"></time
-      ><input
-        id="seek"
-        aria-label="Position"
-        type="range"
-        min="0"
-        step="any"
-      /><time id="total"></time> <i></i
-      ><button id="tracks" popovertarget="layers">Tracks</button>
-      <div id="layers" popover></div>
-      <button id="snap" title="Toggle snap" aria-pressed="false">Snap</button
-      ><select id="division" aria-label="Snap division">
-        <option>1/4</option>
-        <option>1/8</option>
-        <option selected>1/16</option>
-        <option>1/32</option>
-      </select>
-      <i></i><button id="minus" title="Zoom out"></button
-      ><span id="zoom">100%</span><button id="plus" title="Zoom in"></button>
+    <nav class="loaded" aria-label="Playback and editing">
+      <div class="transport">
+        <button id="home" title="Return to start"></button
+        ><button
+          id="play"
+          class="primary"
+          title="Play / pause (Space)"
+        ></button>
+        <select id="speed" aria-label="Playback speed">
+          <option>0.25×</option>
+          <option>0.5×</option>
+          <option>0.75×</option>
+          <option selected>1×</option>
+          <option>1.25×</option>
+          <option>1.5×</option>
+          <option>2×</option>
+        </select>
+        <select id="sound" aria-label="Piano sound" title="Piano sound">
+          <option value="grand">Grand Piano</option>
+          <option value="concert">Concert Grand</option>
+          <option value="modern">Modern Piano</option>
+          <option value="upright">Intimate Upright</option>
+          <option value="felt">Soft Felt</option>
+        </select>
+      </div>
+      <div class="timeline">
+        <time id="now"></time
+        ><input
+          id="seek"
+          aria-label="Position"
+          type="range"
+          min="0"
+          step="any"
+        /><time id="total"></time>
+      </div>
+      <div class="tools">
+        <button id="tracks" popovertarget="layers">Tracks</button>
+        <div id="layers" popover></div>
+        <button id="snap" title="Toggle snap" aria-pressed="false">Snap</button
+        ><select id="division" aria-label="Snap division">
+          <option>1/4</option>
+          <option>1/8</option>
+          <option selected>1/16</option>
+          <option>1/32</option>
+        </select>
+        <i></i><button id="minus" title="Zoom out"></button
+        ><span id="zoom">100%</span><button id="plus" title="Zoom in"></button>
+      </div>
     </nav>
     <main>
       <canvas></canvas>
       <section id="drop">
         MARK
         <h1>Drop a MIDI file here</h1>
-        <p>Open a .mid or .midi file to start editing</p>
+        <p>Choose a .mid or .midi file to start editing.</p>
         <div>
           <button class="primary" id="browse">Open MIDI file</button
           ><button class="secondary" id="sample">Load sample</button>
@@ -81,18 +91,18 @@
       </div>
     </main>
     <footer>
-      <span id="local">Local only · Files stay on your device</span>
+      <span id="local">Files stay on your device</span>
       <div class="space"></div>
-      <span id="range">88 keys &nbsp; A0 – C8</span>
+      <span id="range">88 keys · A0–C8</span>
       <span id="info" class="loaded"></span><i class="loaded"></i
       ><button class="loaded" id="diff" aria-pressed="true">Changes</button
       ><span class="loaded" id="summary"></span
       ><button class="loaded" id="prev" title="Previous change"></button
       ><button class="loaded" id="next" title="Next change"></button>
     </footer>
-    <dialog>
+    <dialog aria-labelledby="dialog-title">
       <form method="dialog">
-        <h2></h2>
+        <h2 id="dialog-title"></h2>
         <article></article>
         <div>
           <button value="cancel" class="secondary">Cancel</button
