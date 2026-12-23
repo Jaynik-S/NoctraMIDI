@@ -1,5 +1,7 @@
 # NoctraMIDI
 
+[Launch NoctraMIDI](https://jaynik-s.github.io/NoctraMIDI/) · [Source](https://github.com/Jaynik-S/NoctraMIDI)
+
 Open **dist/index.html** in a modern desktop browser. This single file includes the editor, piano synth, icons and sample. You can copy it anywhere and use it offline. Edits live in memory until you export a MIDI file.
 
 ## Editing
@@ -13,8 +15,10 @@ Open **dist/index.html** in a modern desktop browser. This single file includes 
 
 ## Development
 
-Use Node.js 22+ and npm. Run `npm ci`, then `npm run build` to create the offline file. On Windows, `npm start` builds and opens it. The root HTML file is a build template.
+Use Node.js 22+ and npm. Run `npm ci`, then `npm run build` to create the offline file. On Windows, `npm start` builds and opens it. The HTML template, styles, logo and JavaScript modules live in `src/`. The bundler lives in `scripts/` and verification lives in `tests/`.
 
 Run `npm test` for MIDI tests. Run `npx playwright install chromium` once, then `npm run check` for the browser workflow and a two-second frame-rate sample with 12,000 notes.
 
 The editor uses Canvas and Web Audio. Preview plays a synthesized piano for every part. MIDI controller and program events are retained on export but do not drive the synth. Notes outside A0–C8 are retained outside the editable keyboard. Overlapping notes of the same pitch on one channel are paired in arrival order. Export normalizes event ordering and note-off velocities.
+
+

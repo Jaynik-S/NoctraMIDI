@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseMidi, writeMidi } from "midi-file";
-import { parse, encode, sample } from "./midi.js";
+import { parse, encode, sample } from "../src/midi.js";
 
 function toBytes(midiObj, opts) {
   return new Uint8Array(writeMidi(midiObj, opts));
@@ -684,3 +684,4 @@ test("preserves trailing silence when the last note is removed", () => {
   });
   assert.equal(parseMidi(encode(parse(input), [])).tracks[0][0].deltaTime, 960);
 });
+

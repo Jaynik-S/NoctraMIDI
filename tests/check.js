@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { parse, encode } from "./midi.js";
+import { parse, encode } from "../src/midi.js";
 import { readFileSync } from "node:fs";
 const browser = await chromium.launch();
 try {
@@ -14,10 +14,10 @@ try {
   p.setDefaultTimeout(3000);
   await p.goto(pathToFileURL("dist/index.html").href);
   await p.waitForTimeout(180);
-  await p.screenshot({ path: "dist/empty.png" });
+  await p.screenshot({ path: "artifacts/empty.png" });
   await p.click("#sample");
   await p.waitForTimeout(180);
-  await p.screenshot({ path: "dist/loaded.png" });
+  await p.screenshot({ path: "artifacts/loaded.png" });
   const box = await p.locator("canvas").boundingBox();
   console.log(box, await p.locator("#summary").innerText());
   const strike =
@@ -137,3 +137,4 @@ try {
 } finally {
   await browser.close();
 }
+
