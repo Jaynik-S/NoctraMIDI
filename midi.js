@@ -65,12 +65,17 @@ function buildTempoMap(rawTempoEvents, ppq, isSmpte) {
 
   const sorted = rawTempoEvents
     .filter((e) => e.usPerBeat > 0)
-    .sort((a, b) => a.absTick - b.absTick || a.track - b.track || a.order - b.order);
+    .sort(
+      (a, b) => a.absTick - b.absTick || a.track - b.track || a.order - b.order,
+    );
 
   // Deduplicate same-tick tempo events (last event at a given tick wins).
   const deduped = [];
   for (const ev of sorted) {
-    if (deduped.length > 0 && deduped[deduped.length - 1].absTick === ev.absTick) {
+    if (
+      deduped.length > 0 &&
+      deduped[deduped.length - 1].absTick === ev.absTick
+    ) {
       deduped[deduped.length - 1] = ev;
     } else {
       deduped.push(ev);
@@ -101,7 +106,10 @@ function buildMeters(rawTimeSigEvents) {
 
   const deduped = [];
   for (const ev of sorted) {
-    if (deduped.length > 0 && deduped[deduped.length - 1].absTick === ev.absTick) {
+    if (
+      deduped.length > 0 &&
+      deduped[deduped.length - 1].absTick === ev.absTick
+    ) {
       deduped[deduped.length - 1] = ev;
     } else {
       deduped.push(ev);
@@ -146,7 +154,8 @@ function makeTimeConverters(segments, ppq) {
       else hi = mid - 1;
     }
     const seg = segments[lo];
-    const value = seg.tick + ((sec - seg.time) * ppq * 1_000_000) / seg.usPerBeat;
+    const value =
+      seg.tick + ((sec - seg.time) * ppq * 1_000_000) / seg.usPerBeat;
     return snapExact(value);
   }
 
@@ -191,7 +200,8 @@ export function parse(bytes) {
 
   const trackCount = midi.tracks.length;
   const tracks = [];
-  const trackEvents = [];
+  const trackEvents = [],
+    trackEnds = [];
   const tempoEvents = [];
   const timeSigEvents = [];
   const rawNotes = [];
@@ -229,7 +239,10 @@ export function parse(bytes) {
         continue;
       }
 
-      if (ev.type === "noteOff" || (ev.type === "noteOn" && ev.velocity === 0)) {
+      if (
+        ev.type === "noteOff" ||
+        (ev.type === "noteOn" && ev.velocity === 0)
+      ) {
         const key = `${ev.channel}:${ev.noteNumber}`;
         const queue = activeByKey.get(key);
         if (queue && queue.length > 0) {
@@ -297,6 +310,7 @@ export function parse(bytes) {
 
     tracks.push(trackName || instrumentName || `Track ${t + 1}`);
     trackEvents.push(preserved);
+    trackEnds.push(absTick);
   }
 
   rawNotes.sort(
@@ -326,6 +340,7 @@ export function parse(bytes) {
     _midi: {
       header,
       trackEvents,
+      trackEnds,
       tempoSegments: segments,
     },
   };
@@ -416,11 +431,17 @@ export function encode(song, notesArray) {
 
   for (let i = 0; i < notes.length; i++) {
     const n = notes[i];
-    const track = Math.max(0, Math.floor(Number.isFinite(n.track) ? n.track : 0));
+    const track = Math.max(
+      0,
+      Math.floor(Number.isFinite(n.track) ? n.track : 0),
+    );
     const channel = clampInt(n.channel, 0, 15, 0);
     const pitch = clampInt(n.pitch, 0, 127, 60);
     const velocity = clampInt(n.velocity, 1, 127, 96);
-    const start = Math.max(0, Math.round(Number.isFinite(n.start) ? n.start : 0));
+    const start = Math.max(
+      0,
+      Math.round(Number.isFinite(n.start) ? n.start : 0),
+    );
     const duration = Math.max(
       1,
       Math.round(Number.isFinite(n.duration) ? n.duration : 1),
@@ -476,7 +497,7 @@ export function encode(song, notesArray) {
     header.format = 1;
   }
 
-  const outTracks = trackBuckets.map((bucket) => {
+  const outTracks = trackBuckets.map((bucket, index) => {
     bucket.sort((a, b) => {
       if (a.absTick !== b.absTick) return a.absTick - b.absTick;
       if (a.priority !== b.priority) return a.priority - b.priority;
@@ -497,7 +518,11 @@ export function encode(song, notesArray) {
       prevTick = entry.absTick;
       events.push(ev);
     }
-    events.push({ deltaTime: 0, meta: true, type: "endOfTrack" });
+    events.push({
+      deltaTime: Math.max(0, (meta?.trackEnds?.[index] ?? 0) - prevTick),
+      meta: true,
+      type: "endOfTrack",
+    });
     return events;
   });
 
@@ -652,7 +677,12 @@ export function sample() {
           ? 2 * BEAT - 20
           : BAR - 20
         : Math.round(EIGHTH * 1.45);
-      const v = clampInt(baseVel + wave[i] + (isBass ? 4 : 0) + swell, 38, 108, baseVel);
+      const v = clampInt(
+        baseVel + wave[i] + (isBass ? 4 : 0) + swell,
+        38,
+        108,
+        baseVel,
+      );
       pushNote(lhTrack, 1, pitches[i], t, dur, v);
     }
   };
@@ -663,7 +693,9 @@ export function sample() {
     for (const [pitchOrChord, offsetBeats, durBeats, vel] of items) {
       const t = barStart + Math.round(offsetBeats * BEAT);
       const dur = Math.max(120, Math.round(durBeats * BEAT) - 18);
-      const pitches = Array.isArray(pitchOrChord) ? pitchOrChord : [pitchOrChord];
+      const pitches = Array.isArray(pitchOrChord)
+        ? pitchOrChord
+        : [pitchOrChord];
       pitches.forEach((p, idx) => {
         const isTop = idx === pitches.length - 1;
         const v = isTop ? vel : vel - 8;

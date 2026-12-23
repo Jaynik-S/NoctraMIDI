@@ -23,9 +23,19 @@ function buildMultiTrackFixture() {
           thirtyseconds: 8,
         },
         { deltaTime: 0, meta: true, type: "keySignature", key: -2, scale: 0 },
-        { deltaTime: 0, meta: true, type: "setTempo", microsecondsPerBeat: 600_000 }, // 100 BPM
+        {
+          deltaTime: 0,
+          meta: true,
+          type: "setTempo",
+          microsecondsPerBeat: 600_000,
+        }, // 100 BPM
         { deltaTime: 0, meta: true, type: "marker", text: "Intro" },
-        { deltaTime: 2880, meta: true, type: "setTempo", microsecondsPerBeat: 400_000 }, // 150 BPM at bar 2 (3 beats)
+        {
+          deltaTime: 2880,
+          meta: true,
+          type: "setTempo",
+          microsecondsPerBeat: 400_000,
+        }, // 150 BPM at bar 2 (3 beats)
         {
           deltaTime: 0,
           meta: true,
@@ -40,25 +50,91 @@ function buildMultiTrackFixture() {
       [
         { deltaTime: 0, meta: true, type: "trackName", text: "Melody" },
         { deltaTime: 0, type: "programChange", channel: 2, programNumber: 4 },
-        { deltaTime: 0, type: "controller", channel: 2, controllerType: 7, value: 105 },
-        { deltaTime: 0, type: "controller", channel: 2, controllerType: 64, value: 127 },
-        { deltaTime: 0, type: "noteOn", channel: 2, noteNumber: 60, velocity: 90 },
-        { deltaTime: 960, type: "noteOff", channel: 2, noteNumber: 60, velocity: 0 },
+        {
+          deltaTime: 0,
+          type: "controller",
+          channel: 2,
+          controllerType: 7,
+          value: 105,
+        },
+        {
+          deltaTime: 0,
+          type: "controller",
+          channel: 2,
+          controllerType: 64,
+          value: 127,
+        },
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 2,
+          noteNumber: 60,
+          velocity: 90,
+        },
+        {
+          deltaTime: 960,
+          type: "noteOff",
+          channel: 2,
+          noteNumber: 60,
+          velocity: 0,
+        },
         // Back-to-back identical pitch
-        { deltaTime: 0, type: "noteOn", channel: 2, noteNumber: 60, velocity: 85 },
-        { deltaTime: 480, type: "controller", channel: 2, controllerType: 64, value: 0 },
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 2,
+          noteNumber: 60,
+          velocity: 85,
+        },
+        {
+          deltaTime: 480,
+          type: "controller",
+          channel: 2,
+          controllerType: 64,
+          value: 0,
+        },
         { deltaTime: 0, type: "pitchBend", channel: 2, value: 1024 },
-        { deltaTime: 480, type: "noteOff", channel: 2, noteNumber: 60, velocity: 0 },
+        {
+          deltaTime: 480,
+          type: "noteOff",
+          channel: 2,
+          noteNumber: 60,
+          velocity: 0,
+        },
         { deltaTime: 0, type: "sysEx", data: [0x7e, 0x7f, 0x09, 0x01, 0xf7] },
         { deltaTime: 0, meta: true, type: "endOfTrack" },
       ],
       [
         { deltaTime: 0, meta: true, type: "trackName", text: "Bass" },
         { deltaTime: 0, type: "programChange", channel: 5, programNumber: 33 },
-        { deltaTime: 0, type: "noteOn", channel: 5, noteNumber: 36, velocity: 100 },
-        { deltaTime: 2880, type: "noteOn", channel: 5, noteNumber: 36, velocity: 0 }, // velocity 0 noteOff
-        { deltaTime: 0, type: "noteOn", channel: 5, noteNumber: 43, velocity: 95 },
-        { deltaTime: 960, type: "noteOff", channel: 5, noteNumber: 43, velocity: 64 },
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 5,
+          noteNumber: 36,
+          velocity: 100,
+        },
+        {
+          deltaTime: 2880,
+          type: "noteOn",
+          channel: 5,
+          noteNumber: 36,
+          velocity: 0,
+        }, // velocity 0 noteOff
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 5,
+          noteNumber: 43,
+          velocity: 95,
+        },
+        {
+          deltaTime: 960,
+          type: "noteOff",
+          channel: 5,
+          noteNumber: 43,
+          velocity: 64,
+        },
         { deltaTime: 0, meta: true, type: "endOfTrack" },
       ],
     ],
@@ -103,10 +179,38 @@ test("parse extracts PPQ, tracks indexed by MIDI track, notes, meters, bpm, and 
       channel,
     })),
     [
-      { pitch: 36, start: 0, duration: 2880, velocity: 100, track: 2, channel: 5 },
-      { pitch: 60, start: 0, duration: 960, velocity: 90, track: 1, channel: 2 },
-      { pitch: 60, start: 960, duration: 960, velocity: 85, track: 1, channel: 2 },
-      { pitch: 43, start: 2880, duration: 960, velocity: 95, track: 2, channel: 5 },
+      {
+        pitch: 36,
+        start: 0,
+        duration: 2880,
+        velocity: 100,
+        track: 2,
+        channel: 5,
+      },
+      {
+        pitch: 60,
+        start: 0,
+        duration: 960,
+        velocity: 90,
+        track: 1,
+        channel: 2,
+      },
+      {
+        pitch: 60,
+        start: 960,
+        duration: 960,
+        velocity: 85,
+        track: 1,
+        channel: 2,
+      },
+      {
+        pitch: 43,
+        start: 2880,
+        duration: 960,
+        velocity: 95,
+        track: 2,
+        channel: 5,
+      },
     ],
   );
 
@@ -152,20 +256,50 @@ test("encode preserves metadata, PPQ, tracks, channels, controllers, tempo & sig
   assert.ok(t0Types.includes("keySignature"));
   assert.ok(t0Types.includes("marker"));
   assert.equal(raw.tracks[0].filter((e) => e.type === "setTempo").length, 2);
-  assert.equal(raw.tracks[0].filter((e) => e.type === "timeSignature").length, 2);
+  assert.equal(
+    raw.tracks[0].filter((e) => e.type === "timeSignature").length,
+    2,
+  );
 
   const t1 = raw.tracks[1];
-  assert.ok(t1.some((e) => e.type === "programChange" && e.channel === 2 && e.programNumber === 4));
   assert.ok(
-    t1.some((e) => e.type === "controller" && e.channel === 2 && e.controllerType === 7 && e.value === 105),
+    t1.some(
+      (e) =>
+        e.type === "programChange" && e.channel === 2 && e.programNumber === 4,
+    ),
   );
   assert.ok(
-    t1.some((e) => e.type === "controller" && e.channel === 2 && e.controllerType === 64 && e.value === 127),
+    t1.some(
+      (e) =>
+        e.type === "controller" &&
+        e.channel === 2 &&
+        e.controllerType === 7 &&
+        e.value === 105,
+    ),
   );
   assert.ok(
-    t1.some((e) => e.type === "controller" && e.channel === 2 && e.controllerType === 64 && e.value === 0),
+    t1.some(
+      (e) =>
+        e.type === "controller" &&
+        e.channel === 2 &&
+        e.controllerType === 64 &&
+        e.value === 127,
+    ),
   );
-  assert.ok(t1.some((e) => e.type === "pitchBend" && e.channel === 2 && e.value === 1024));
+  assert.ok(
+    t1.some(
+      (e) =>
+        e.type === "controller" &&
+        e.channel === 2 &&
+        e.controllerType === 64 &&
+        e.value === 0,
+    ),
+  );
+  assert.ok(
+    t1.some(
+      (e) => e.type === "pitchBend" && e.channel === 2 && e.value === 1024,
+    ),
+  );
   assert.ok(t1.some((e) => e.type === "sysEx"));
 
   // Ensure noteOff sorts before noteOn for back-to-back C4 at tick 960.
@@ -218,10 +352,38 @@ test("encode applies note edits accurately without mutating source song", () => 
   assert.deepEqual(
     reparsed.notes.map(({ id, ...rest }) => rest),
     [
-      { pitch: 36, start: 0, duration: 2880, velocity: 100, track: 2, channel: 5 },
-      { pitch: 60, start: 0, duration: 960, velocity: 90, track: 1, channel: 2 },
-      { pitch: 64, start: 1200, duration: 720, velocity: 112, track: 1, channel: 2 },
-      { pitch: 72, start: 1920, duration: 480, velocity: 77, track: 1, channel: 2 },
+      {
+        pitch: 36,
+        start: 0,
+        duration: 2880,
+        velocity: 100,
+        track: 2,
+        channel: 5,
+      },
+      {
+        pitch: 60,
+        start: 0,
+        duration: 960,
+        velocity: 90,
+        track: 1,
+        channel: 2,
+      },
+      {
+        pitch: 64,
+        start: 1200,
+        duration: 720,
+        velocity: 112,
+        track: 1,
+        channel: 2,
+      },
+      {
+        pitch: 72,
+        start: 1920,
+        duration: 480,
+        velocity: 77,
+        track: 1,
+        channel: 2,
+      },
     ],
   );
   // Preserved metadata still intact after edits.
@@ -236,12 +398,42 @@ test("handles format 0 upgrade, defaults, overlapping/dangling notes, and clampi
     tracks: [
       [
         // No trackName, no setTempo (default 120 BPM), no timeSignature (default 4/4)
-        { deltaTime: 0, type: "noteOn", channel: 0, noteNumber: 64, velocity: 80 },
-        { deltaTime: 240, type: "noteOn", channel: 0, noteNumber: 64, velocity: 70 },
-        { deltaTime: 240, type: "noteOff", channel: 0, noteNumber: 64, velocity: 0 },
-        { deltaTime: 480, type: "noteOff", channel: 0, noteNumber: 64, velocity: 0 },
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 0,
+          noteNumber: 64,
+          velocity: 80,
+        },
+        {
+          deltaTime: 240,
+          type: "noteOn",
+          channel: 0,
+          noteNumber: 64,
+          velocity: 70,
+        },
+        {
+          deltaTime: 240,
+          type: "noteOff",
+          channel: 0,
+          noteNumber: 64,
+          velocity: 0,
+        },
+        {
+          deltaTime: 480,
+          type: "noteOff",
+          channel: 0,
+          noteNumber: 64,
+          velocity: 0,
+        },
         // Dangling noteOn closed at endOfTrack
-        { deltaTime: 0, type: "noteOn", channel: 0, noteNumber: 67, velocity: 65 },
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 0,
+          noteNumber: 67,
+          velocity: 65,
+        },
         { deltaTime: 480, meta: true, type: "endOfTrack" },
       ],
     ],
@@ -269,7 +461,15 @@ test("handles format 0 upgrade, defaults, overlapping/dangling notes, and clampi
 
   const upgraded = encode(song, [
     ...song.notes,
-    { id: 10, pitch: 200, start: -50, duration: 0, velocity: 0, track: 1, channel: 99 },
+    {
+      id: 10,
+      pitch: 200,
+      start: -50,
+      duration: 0,
+      velocity: 0,
+      track: 1,
+      channel: 99,
+    },
   ]);
   const upgradedMidi = parseMidi(upgraded);
   assert.equal(upgradedMidi.header.format, 1);
@@ -277,7 +477,13 @@ test("handles format 0 upgrade, defaults, overlapping/dangling notes, and clampi
   const reparsed = parse(upgraded);
   const clamped = reparsed.notes.find((n) => n.track === 1);
   assert.deepEqual(
-    { pitch: clamped.pitch, start: clamped.start, duration: clamped.duration, velocity: clamped.velocity, channel: clamped.channel },
+    {
+      pitch: clamped.pitch,
+      start: clamped.start,
+      duration: clamped.duration,
+      velocity: clamped.velocity,
+      channel: clamped.channel,
+    },
     { pitch: 127, start: 0, duration: 1, velocity: 1, channel: 15 },
   );
 });
@@ -287,8 +493,18 @@ test("handles duplicate same-tick tempo/meter events and SMPTE division", () => 
     header: { format: 1, numTracks: 1, ticksPerBeat: 480 },
     tracks: [
       [
-        { deltaTime: 0, meta: true, type: "setTempo", microsecondsPerBeat: 500_000 },
-        { deltaTime: 0, meta: true, type: "setTempo", microsecondsPerBeat: 750_000 }, // 80 BPM wins
+        {
+          deltaTime: 0,
+          meta: true,
+          type: "setTempo",
+          microsecondsPerBeat: 500_000,
+        },
+        {
+          deltaTime: 0,
+          meta: true,
+          type: "setTempo",
+          microsecondsPerBeat: 750_000,
+        }, // 80 BPM wins
         {
           deltaTime: 0,
           meta: true,
@@ -313,14 +529,28 @@ test("handles duplicate same-tick tempo/meter events and SMPTE division", () => 
   });
   const dupSong = parse(dupBytes);
   assert.equal(dupSong.bpm, 80);
-  assert.deepEqual(dupSong.meters, [{ start: 0, numerator: 6, denominator: 8 }]);
+  assert.deepEqual(dupSong.meters, [
+    { start: 0, numerator: 6, denominator: 8 },
+  ]);
 
   const smpteBytes = toBytes({
     header: { format: 1, numTracks: 1, framesPerSecond: 25, ticksPerFrame: 40 },
     tracks: [
       [
-        { deltaTime: 0, type: "noteOn", channel: 0, noteNumber: 60, velocity: 80 },
-        { deltaTime: 1000, type: "noteOff", channel: 0, noteNumber: 60, velocity: 0 },
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 0,
+          noteNumber: 60,
+          velocity: 80,
+        },
+        {
+          deltaTime: 1000,
+          type: "noteOff",
+          channel: 0,
+          noteNumber: 60,
+          velocity: 0,
+        },
         { deltaTime: 0, meta: true, type: "endOfTrack" },
       ],
     ],
@@ -341,7 +571,17 @@ test("rejects invalid inputs and supports synthetic song encode", () => {
     bpm: 120,
     meters: [{ start: 0, numerator: 4, denominator: 4 }],
     tracks: ["Synth"],
-    notes: [{ id: 1, pitch: 69, start: 0, duration: 480, velocity: 100, track: 0, channel: 0 }],
+    notes: [
+      {
+        id: 1,
+        pitch: 69,
+        start: 0,
+        duration: 480,
+        velocity: 100,
+        track: 0,
+        channel: 0,
+      },
+    ],
   };
   const reparsed = parse(encode(synthetic));
   assert.equal(reparsed.ppq, 480);
@@ -355,11 +595,18 @@ test("sample() produces a ~45s 2-hand piano song via parse() starting at tick 0"
   const s = sample();
   assert.equal(s.ppq, 480);
   assert.equal(s.tracks.length, 3);
-  assert.deepEqual(s.tracks, ["Nocturne in E Minor", "Right Hand", "Left Hand"]);
+  assert.deepEqual(s.tracks, [
+    "Nocturne in E Minor",
+    "Right Hand",
+    "Left Hand",
+  ]);
   assert.deepEqual(s.meters, [{ start: 0, numerator: 4, denominator: 4 }]);
   assert.equal(s.bpm, 80);
 
-  assert.ok(s.notes.length >= 120, `expected rich note count, got ${s.notes.length}`);
+  assert.ok(
+    s.notes.length >= 120,
+    `expected rich note count, got ${s.notes.length}`,
+  );
   const minStart = Math.min(...s.notes.map((n) => n.start));
   const maxEnd = Math.max(...s.notes.map((n) => n.start + n.duration));
   assert.equal(minStart, 0);
@@ -406,5 +653,34 @@ test("sample() produces a ~45s 2-hand piano song via parse() starting at tick 0"
 
   const raw = parseMidi(encoded);
   assert.ok(raw.tracks[0].filter((e) => e.type === "setTempo").length >= 4);
-  assert.ok(raw.tracks[2].filter((e) => e.type === "controller" && e.controllerType === 64).length >= 10);
+  assert.ok(
+    raw.tracks[2].filter(
+      (e) => e.type === "controller" && e.controllerType === 64,
+    ).length >= 10,
+  );
+});
+test("preserves trailing silence when the last note is removed", () => {
+  const input = toBytes({
+    header: { format: 0, ticksPerBeat: 480 },
+    tracks: [
+      [
+        {
+          deltaTime: 0,
+          type: "noteOn",
+          channel: 0,
+          noteNumber: 60,
+          velocity: 80,
+        },
+        {
+          deltaTime: 240,
+          type: "noteOff",
+          channel: 0,
+          noteNumber: 60,
+          velocity: 0,
+        },
+        { deltaTime: 720, type: "endOfTrack", meta: true },
+      ],
+    ],
+  });
+  assert.equal(parseMidi(encode(parse(input), [])).tracks[0][0].deltaTime, 960);
 });
