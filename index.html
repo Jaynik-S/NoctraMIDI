@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>NoctraMIDI</title>
+  <link rel="icon" href="data:image/svg+xml,ICON" /><style>
+    STYLE
+  </style>
+  <body class="empty">
+    <header>
+      MARK<strong>NoctraMIDI</strong><span id="filename" class="loaded"></span>
+      <div class="space"></div>
+      <button id="undo" class="loaded" title="Undo (Ctrl+Z)"></button
+      ><button id="redo" class="loaded" title="Redo (Ctrl+Y)"></button>
+      <button id="help" title="Keyboard shortcuts">Shortcuts</button>
+      <button class="loaded secondary" id="open">Open</button
+      ><button class="loaded primary" id="save">Export MIDI</button>
+      <input type="file" accept=".mid,.midi" hidden id="file" />
+    </header>
+    <nav class="loaded">
+      <button id="home" title="Return to start"></button
+      ><button id="play" class="primary" title="Play / pause (Space)"></button>
+      <select id="speed" aria-label="Playback speed">
+        <option>0.25×</option>
+        <option>0.5×</option>
+        <option>0.75×</option>
+        <option selected>1×</option>
+        <option>1.25×</option>
+        <option>1.5×</option>
+        <option>2×</option>
+      </select>
+      <time id="now"></time
+      ><input
+        id="seek"
+        aria-label="Position"
+        type="range"
+        min="0"
+        step="any"
+      /><time id="total"></time> <i></i
+      ><button id="tracks" popovertarget="layers">Tracks</button>
+      <div id="layers" popover></div>
+      <button id="snap" title="Toggle snap" aria-pressed="false">Snap</button
+      ><select id="division" aria-label="Snap division">
+        <option>1/4</option>
+        <option>1/8</option>
+        <option selected>1/16</option>
+        <option>1/32</option>
+      </select>
+      <i></i><button id="minus" title="Zoom out"></button
+      ><span id="zoom">100%</span><button id="plus" title="Zoom in"></button>
+    </nav>
+    <main>
+      <canvas></canvas>
+      <section id="drop">
+        MARK
+        <h1>Drop a MIDI file here</h1>
+        <p>Open a .mid or .midi file to start editing</p>
+        <div>
+          <button class="primary" id="browse">Open MIDI file</button
+          ><button class="secondary" id="sample">Load sample</button>
+        </div>
+      </section>
+      <div id="inspector" hidden>
+        <b id="count"></b><i></i>Velocity<input
+          type="range"
+          min="1"
+          max="127"
+          id="velocity"
+          aria-label="Velocity"
+        /><output></output
+        ><button id="remove" title="Delete selected notes"></button>
+      </div>
+    </main>
+    <footer>
+      <span id="local">Local only · Files stay on your device</span>
+      <div class="space"></div>
+      <span id="range">88 keys &nbsp; A0 – C8</span>
+      <span id="info" class="loaded"></span><i class="loaded"></i
+      ><button class="loaded" id="diff" aria-pressed="true">Changes</button
+      ><span class="loaded" id="summary"></span
+      ><button class="loaded" id="prev" title="Previous change"></button
+      ><button class="loaded" id="next" title="Next change"></button>
+    </footer>
+    <dialog>
+      <form method="dialog">
+        <h2></h2>
+        <article></article>
+        <div>
+          <button value="cancel" class="secondary">Cancel</button
+          ><button value="ok" class="primary">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      SCRIPT;
+    </script>
+  </body>
+</html>

@@ -1,0 +1,139 @@
+import { chromium } from "playwright";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { parse, encode } from "./midi.js";
+import { readFileSync } from "node:fs";
+const browser = await chromium.launch();
+try {
+  const p = await browser.newPage({ viewport: { width: 1240, height: 760 } });
+  const errors = [];
+  p.on("pageerror", (e) => {
+    errors.push(e);
+    console.error(e);
+  });
+  p.setDefaultTimeout(3000);
+  await p.goto(pathToFileURL("dist/index.html").href);
+  await p.waitForTimeout(180);
+  await p.screenshot({ path: "dist/empty.png" });
+  await p.click("#sample");
+  await p.waitForTimeout(180);
+  await p.screenshot({ path: "dist/loaded.png" });
+  const box = await p.locator("canvas").boundingBox();
+  console.log(box, await p.locator("#summary").innerText());
+  const strike =
+    box.y + box.height - Math.min(96, box.height * 0.19, box.width * 0.073);
+  const summary = () => p.innerText("#summary");
+  const mouse = p.mouse;
+  const x = (box.width * 30.5) / 52,
+    y = strike - 225;
+  await p.click("#snap");
+  await mouse.dblclick(x, y);
+  await p.click("#snap");
+  assert.match(await summary(), /1 added/);
+  await p.keyboard.press("Delete");
+  assert.match(await summary(), /0 added/);
+  await p.keyboard.press("Control+z");
+
+  assert.match(await summary(), /1 added/);
+  async function move(x, y, dx, dy) {
+    await mouse.move(x, y);
+    await mouse.down();
+    await mouse.move(x + dx, y + dy, { steps: 4 });
+    await mouse.up();
+  }
+  const bass = (1240 * 11.5) / 52,
+    mid = strike - 120,
+    key = 1240 / 52;
+  await move(bass, mid, key, -30);
+  assert.match(await summary(), /1 moved/);
+  await move(bass + key, mid - 30, -key, 29);
+  assert.match(await summary(), /0 moved/);
+  await move(bass, strike - 5, 0, -35);
+  assert.match(await summary(), /1 moved/);
+  await move(bass, strike - 40, 0, 34);
+  assert.match(await summary(), /0 moved/);
+  await move(bass, strike - 329, 0, -28);
+  assert.match(await summary(), /1 moved/);
+  await mouse.click(bass, mid, { button: "right" });
+  await p.click("[value=ok]");
+  assert.match(await summary(), /0 moved/);
+  await mouse.click(bass, mid);
+  await p.keyboard.press("Backspace");
+  assert.match(await summary(), /1 deleted/);
+  await mouse.click(bass, mid, { button: "right" });
+  await p.click("[value=cancel]");
+  assert.match(await summary(), /1 deleted/);
+  await mouse.click(bass, mid, { button: "right" });
+  await p.click("[value=ok]");
+  assert.match(await summary(), /0 deleted/);
+  await p.keyboard.press("Control+z");
+  await p.keyboard.press("Control+y");
+  await move(bass - 20, strike - 135, 135, 113);
+  assert.match(await p.innerText("#count"), /^2 selected/);
+  await p.locator("#velocity").focus();
+  await p.keyboard.press("End");
+  await p.click("#next");
+  await p.waitForTimeout(310);
+  await p.click("#diff");
+  await p.click("#diff");
+  const dl = p.waitForEvent("download");
+  await p.click("#save");
+  const path = await (await dl).path();
+  const result = parse(readFileSync(path));
+  assert.equal(result.notes.length, 181);
+  assert.ok(
+    result.notes.some(
+      (n) => n.pitch === 72 && n.start === 1320 && n.duration === 120,
+    ),
+  );
+  assert.equal(result.notes.filter((n) => n.velocity === 127).length, 2);
+  await p.setInputFiles("#file", path);
+  await p.click("[value=ok]");
+  assert.match(await summary(), /0 added/);
+  await p.click("#tracks");
+  await p.locator("#layers input").first().uncheck();
+  await p.keyboard.press("Escape");
+  await p.click("#plus");
+  await p.selectOption("#speed", "1.5×");
+  await p.keyboard.press("Space");
+  await p.waitForTimeout(450);
+  await p.keyboard.press("Space");
+  assert.ok(Number(await p.inputValue("#seek")) > 0.2);
+  await p.click("#home");
+  assert.equal(+(await p.inputValue("#seek")), 0);
+  const dense = encode(
+    { ppq: 480, tracks: ["Dense"] },
+    Array.from({ length: 12000 }, (_, i) => ({
+      pitch: 36 + (i % 48),
+      start: Math.floor(i / 4) * 120,
+      duration: 180,
+      velocity: 65,
+      track: 0,
+      channel: 0,
+    })),
+  );
+  await p.evaluate((bytes) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([Uint8Array.from(bytes)], "Dense.midi"));
+    window.dispatchEvent(new DragEvent("drop", { dataTransfer }));
+  }, Array.from(dense));
+  await p.getByText("Dense.midi").waitFor();
+  await p.locator("#seek").click({ position: { x: 425, y: 2 } });
+  await p.click("#play");
+  const fps = await p.evaluate(async () => {
+    const start = performance.now();
+    let now = start,
+      count = 0;
+    while (now - start < 2000) {
+      now = await new Promise(requestAnimationFrame);
+      count++;
+    }
+    return (count * 1000) / (now - start);
+  });
+  console.log("12k notes, headless animation frames/s:", fps.toFixed(1));
+  await p.click("#play");
+  assert.deepEqual(errors, []);
+  console.log("Browser checks passed");
+} finally {
+  await browser.close();
+}

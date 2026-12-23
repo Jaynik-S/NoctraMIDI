@@ -1,0 +1,20 @@
+# NoctraMIDI
+
+Open **dist/index.html** in a modern desktop browser. This single file includes the editor, piano synth, icons and sample. You can copy it anywhere and use it offline. Edits live in memory until you export a MIDI file.
+
+## Editing
+
+- Drop a MIDI file or choose **Load sample**. Press Space to play. Scroll up to move forward, Ctrl/Cmd + scroll to zoom, and Home to rewind.
+- Double-click empty space to add a note on the first visible track/channel. Use **Tracks** to hide and mute other parts. Hidden parts still export.
+- Drag notes to move and drag either edge to resize. Drag a box or Shift/Ctrl/Cmd-click to select a group. Adjust velocity in the selection bar. Delete or Backspace removes the selection.
+- Snap starts off. Enable it to align the dragged edge or note start to the chosen division. Group edits preserve relative offsets.
+- **Changes** shows red dotted deletions, dashed originals, green additions and yellow outlines for velocity-only edits. The arrows visit changes. Right-click an original outline to restore the note. Ctrl/Cmd + Z and Ctrl/Cmd + Y undo and redo.
+- Export writes a new file. Reopen that file to use it as the new comparison baseline.
+
+## Development
+
+Use Node.js 22+ and npm. Run `npm ci`, then `npm run build` to create the offline file. On Windows, `npm start` builds and opens it. The root HTML file is a build template.
+
+Run `npm test` for MIDI tests. Run `npx playwright install chromium` once, then `npm run check` for the browser workflow and a two-second frame-rate sample with 12,000 notes.
+
+The editor uses Canvas and Web Audio. Preview plays a synthesized piano for every part. MIDI controller and program events are retained on export but do not drive the synth. Notes outside A0–C8 are retained outside the editable keyboard. Overlapping notes of the same pitch on one channel are paired in arrival order. Export normalizes event ordering and note-off velocities.
