@@ -21,7 +21,7 @@ try {
   await p.click("#help");
   assert.equal(await p.locator("dialog dt").count(), 12);
   await p.keyboard.press("Escape");
-  for (const width of [360, 430, 768, 900, 1024, 1240]) {
+  for (const width of [360, 430, 600, 681, 768, 900, 961, 1024, 1240]) {
     await p.setViewportSize({ width, height: 760 });
     const clipped = await p.evaluate(() =>
       [
@@ -145,6 +145,7 @@ try {
     window.dispatchEvent(new DragEvent("drop", { dataTransfer }));
   }, Array.from(dense));
   await p.getByText("Dense.midi").waitFor();
+  await p.click("#sustain");
   await p.locator("#seek").click();
   assert.ok(Number(await p.inputValue("#seek")) > 0);
   await p.click("#play");

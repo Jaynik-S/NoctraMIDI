@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { encode } from "../src/midi.js";
 const browser = await chromium.launch();
 try {
@@ -123,6 +124,65 @@ try {
   const tail = await page.evaluate(() => measure(150));
   console.log("Paused", tail);
   assert.ok(tail.peak < 0.003);
+  // Seek to a gap after the bass key lifts but before the next arpeggio attack.
+  const dry = encode(
+    { ppq: 480, tracks: ["Piano"] },
+    [48, 55, 60, 64, 67, 64, 60, 55].map((pitch, i) => ({
+      pitch,
+      start: i * 240,
+      duration: 190,
+      track: 0,
+      channel: 0,
+      velocity: 85,
+    })),
+  );
+  await page.setInputFiles("#file", {
+    name: "dry.mid",
+    mimeType: "audio/midi",
+    buffer: Buffer.from(dry),
+  });
+  await page.getByText("dry.mid").waitFor();
+  const sustain = page.locator("#sustain");
+  assert.equal(await sustain.getAttribute("aria-pressed"), "false");
+  const download = async () => {
+    const file = page.waitForEvent("download");
+    await page.click("#save");
+    return readFileSync(await (await file).path());
+  };
+  const original = await download();
+  const seekGap = () =>
+    page.evaluate(() => {
+      starts.length = 0;
+      const seek = document.querySelector("#seek");
+      seek.value = String(215 / 960);
+      seek.dispatchEvent(new Event("input"));
+    });
+  await page.selectOption("#speed", "1×");
+  await page.click("#play");
+  await seekGap();
+  assert.equal(
+    await page.evaluate(() => starts.some((s) => s.offset > 0.2)),
+    false,
+  );
+  await sustain.click();
+  const position = Number(await page.inputValue("#seek"));
+  assert.ok(position > 0.2);
+  await seekGap();
+  assert.ok(
+    await page.evaluate(() => starts.some((s) => s.offset > 0.2)),
+    "Expected to resume a held bass sample",
+  );
+  await page.waitForTimeout(150);
+  assert.ok(Number(await page.inputValue("#seek")) > 0.3);
+  await page.click("#play");
+  assert.deepEqual(await download(), original);
+  assert.ok(await page.isDisabled("#undo"));
+  await page.reload();
+  await open();
+  assert.equal(await sustain.getAttribute("aria-pressed"), "true");
+  await sustain.click();
+  assert.equal(await sustain.getAttribute("aria-pressed"), "false");
+  console.log("Auto-Sustain seek, live switch, persistence and export passed");
   assert.deepEqual(errors, []);
   console.log("Piano checks passed");
 } finally {

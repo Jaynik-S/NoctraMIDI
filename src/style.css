@@ -710,7 +710,7 @@ body:not(.empty) :is(section, #range),
   }
 }
 
-@media (min-width: 510px) and (max-width: 680px) {
+@media (min-width: 600px) and (max-width: 680px) {
   nav .transport {
     flex: 0 0 auto;
   }
@@ -840,8 +840,20 @@ body:not(.empty) :is(section, #range),
   }
 }
 
-/* Very narrow (360px) micro-tightening */
 @media (max-width: 400px) {
+  .transport #sustain {
+    padding-inline: 6px;
+  }
+  .transport #speed {
+    min-width: 0;
+    padding-left: 5px;
+    padding-right: 18px;
+    background-position: right 3px center;
+  }
+  .transport #play {
+    margin-right: 0;
+  }
+
   .tools {
     gap: 2px;
   }

@@ -149,6 +149,7 @@ let song,
   original,
   notes,
   serial,
+  pedal,
   soundingEnd,
   ordered = [],
   changes = [],
@@ -185,7 +186,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function load(data, name) {
   pause();
   song = data;
-  soundingEnd = pedalReleases(song);
+  pedal = pedalReleases(song);
   serial = data.notes.length;
   original = new Map(data.notes.map((n) => [n.id, Object.freeze(n)]));
   notes = new Map(original);
@@ -321,11 +322,50 @@ function diff(a, b) {
     return "moved";
   if (a.velocity !== b.velocity) return "velocity";
 }
+const sustain = $("sustain");
+const sustainKey = "noctramidi.autoSustain";
+try {
+  sustain.ariaPressed = String(localStorage.getItem(sustainKey) === "true");
+} catch {
+  /* Storage may be disabled for local files. */
+}
+sustain.onclick = () => {
+  const resume = playing;
+  if (resume) pause();
+  sustain.ariaPressed = String(sustain.ariaPressed !== "true");
+  try {
+    localStorage.setItem(sustainKey, sustain.ariaPressed);
+  } catch {
+    /* Session only. */
+  }
+  updatePlayback();
+  draw();
+  // Disabling the pedal in the last ringing tail must not restart the song.
+  if (resume && song.seconds(v.tick) < duration) play();
+};
+
+function updatePlayback() {
+  soundingEnd =
+    sustain.ariaPressed === "true"
+      ? pedal.withAuto(ordered)
+      : pedal.recordedEnd;
+  sustain.title = ordered.some(pedal.eligible)
+    ? "Infer missing pedal for playback only. Recorded sustain is preserved."
+    : "No piano channels need automatic sustain. Recorded pedal is preserved.";
+  let last = song.ppq;
+  for (const n of original.values()) last = Math.max(last, end(n));
+  for (const n of ordered) last = Math.max(last, soundingEnd(n));
+  duration = song.seconds(last);
+  v.tick = Math.min(last, v.tick);
+  $("seek").max = duration;
+  $("total").textContent = format(duration);
+}
+
 function refresh() {
   ordered = [...notes.values()].sort((a, b) => a.start - b.start);
+  updatePlayback();
   changes = [];
   const totals = { deleted: 0, moved: 0, added: 0, velocity: 0 };
-  let last = song.ppq;
   for (const a of original.values()) {
     const b = notes.get(a.id),
       type = diff(a, b);
@@ -333,20 +373,14 @@ function refresh() {
       changes.push({ a, b, type });
       totals[type]++;
     }
-    last = Math.max(last, end(a));
   }
   for (const b of ordered) {
     if (!original.has(b.id)) {
       changes.push({ b, type: "added" });
       totals.added++;
     }
-    last = Math.max(last, soundingEnd(b));
   }
   changes.sort((x, y) => (x.b || x.a).start - (y.b || y.a).start);
-  duration = song.seconds(last);
-  v.tick = Math.min(last, v.tick);
-  $("seek").max = duration;
-  $("total").textContent = format(duration);
   $("summary").textContent = Object.entries(totals)
     .filter(([k, n]) => k !== "velocity" || n)
     .map(([k, n]) => n + " " + k)

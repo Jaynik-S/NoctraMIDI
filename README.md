@@ -19,6 +19,14 @@ Choose Grand Piano (default), Concert Grand, Modern Piano, Intimate Upright or S
 
 All five sounds use the same 30 stereo Yamaha C5 recordings from [Salamander Grand Piano](https://github.com/Tonejs/audio/tree/master/salamander) by Alexander Holm, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The original MP3s are renamed by MIDI pitch and embedded in the offline build. The engine varies attack, filtering, stereo placement, EQ, release and room response. It models velocity using dynamics and timbre from a single recorded layer.
 
+## Auto-Sustain
+
+Turn on **Auto-Sustain** beside the piano picker to hear suggested pedaling on dry MIDI. It starts off and remembers your preference locally. Switch it during playback to compare at the same position.
+
+The editor analyzes both hands together after loading or committing an edit. It keeps recorded CC64 on each channel that contains a pedal-down event, including the passages where the player chose to lift. A pedal-off reset alone allows inference. General MIDI percussion (channel 10) and pitches outside A0–C8 are excluded from inference.
+
+Suggested pedaling only affects timeline audio. Key previews, note bars, edit history and exported MIDI stay unchanged. The algorithm estimates intent from the notes, so check fast or deliberately detached passages by ear.
+
 ## Development
 
 Use Node.js 22+ and npm. Run `npm ci`, then `npm run build` to create the offline file. On Windows, `npm start` builds and opens it. The HTML template, styles, logo and JavaScript modules live in `src/`. The bundler lives in `scripts/` and verification lives in `tests/`.
