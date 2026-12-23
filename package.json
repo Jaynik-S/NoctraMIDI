@@ -6,7 +6,7 @@
     "build": "node scripts/build.js",
     "test": "node --test",
     "start": "npm run build && node -e \"require('child_process').exec('start dist/index.html')\"",
-    "check": "npm run build && node tests/check.js"
+    "check": "npm run build && node tests/check.js && node tests/audio-check.js"
   },
   "dependencies": {
     "lucide": "^1.96.0",
@@ -18,4 +18,3 @@
     "prettier": "^3.10.3"
   }
 }
-

@@ -322,3 +322,11 @@ form div {
     margin-bottom: 12px;
   }
 }
+
+#sound {
+  margin-right: 8px;
+}
+#loading {
+  color: #a4b6c6;
+  white-space: nowrap;
+}

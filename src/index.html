@@ -17,6 +17,7 @@
       <button class="loaded secondary" id="open">Open</button
       ><button class="loaded primary" id="save">Export MIDI</button>
       <input type="file" accept=".mid,.midi" hidden id="file" />
+      <small id="loading" role="status">Loading piano&hellip;</small>
     </header>
     <nav class="loaded">
       <button id="home" title="Return to start"></button
@@ -29,6 +30,13 @@
         <option>1.25×</option>
         <option>1.5×</option>
         <option>2×</option>
+      </select>
+      <select id="sound" aria-label="Piano sound" title="Piano sound">
+        <option value="grand">Grand Piano</option>
+        <option value="concert">Concert Grand</option>
+        <option value="modern">Modern Piano</option>
+        <option value="upright">Intimate Upright</option>
+        <option value="felt">Soft Felt</option>
       </select>
       <time id="now"></time
       ><input

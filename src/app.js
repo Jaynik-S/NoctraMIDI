@@ -1,3 +1,4 @@
+import { pedalReleases } from "./pedal.js";
 import {
   createElement,
   Undo2,
@@ -22,7 +23,7 @@ import {
   Music2,
 } from "lucide";
 import { parse, encode, sample } from "./midi.js";
-import { unlock, tone, silence } from "./audio.js";
+import { unlock, tone, silence, prepare, setPreset } from "./audio.js";
 import {
   canvas,
   c,
@@ -36,6 +37,39 @@ import {
   piano,
 } from "./view.js";
 const $ = (id) => document.getElementById(id);
+const sound = $("sound");
+const soundKey = "noctramidi.piano";
+try {
+  const saved = localStorage.getItem(soundKey);
+  if ([...sound.options].some((option) => option.value === saved))
+    sound.value = saved;
+} catch {
+  /* Storage can be disabled for local files. */
+}
+setPreset(sound.value);
+sound.onchange = () => {
+  setPreset(sound.value);
+  try {
+    localStorage.setItem(soundKey, sound.value);
+  } catch {
+    /* Session only. */
+  }
+};
+let ready = false,
+  pendingPreview = null;
+$("play").disabled = true;
+prepare()
+  .then(() => {
+    ready = true;
+    $("loading").hidden = true;
+    $("play").disabled = false;
+    if (pendingPreview) tone(...pendingPreview);
+    pendingPreview = null;
+  })
+  .catch((error) => {
+    $("loading").textContent = "Piano unavailable";
+    console.error(error);
+  });
 function icon(id, data) {
   const el = $(id),
     svg = createElement(data);
@@ -100,6 +134,7 @@ let song,
   original,
   notes,
   serial,
+  soundingEnd,
   ordered = [],
   changes = [],
   selected = new Set(),
@@ -135,6 +170,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function load(data, name) {
   pause();
   song = data;
+  soundingEnd = pedalReleases(song);
   serial = data.notes.length;
   original = new Map(data.notes.map((n) => [n.id, Object.freeze(n)]));
   notes = new Map(original);
@@ -281,7 +317,7 @@ function refresh() {
       changes.push({ b, type: "added" });
       totals.added++;
     }
-    last = Math.max(last, end(b));
+    last = Math.max(last, soundingEnd(b));
   }
   changes.sort((x, y) => (x.b || x.a).start - (y.b || y.a).start);
   duration = song.seconds(last);
@@ -380,7 +416,11 @@ function format(s) {
   );
 }
 function audition(pitch, velocity) {
-  tone(pitch, velocity);
+  if (ready) tone(pitch, velocity);
+  else {
+    unlock();
+    pendingPreview = [pitch, velocity];
+  }
   preview = pitch;
   clearTimeout(previewTimer);
   previewTimer = setTimeout(() => {
@@ -393,6 +433,7 @@ function pause() {
   cancelAnimationFrame(animation);
   scrollTarget = null;
   playing = false;
+  pendingPreview = null;
   silence();
   icon("play", Play);
 }
@@ -412,9 +453,15 @@ function play() {
         at = epoch + song.seconds(n.start) / rate;
       if (at > now + 0.12) break;
       cursor++;
-      const stop = epoch + song.seconds(end(n)) / rate;
+      const stop = epoch + song.seconds(soundingEnd(n)) / rate;
       if (!hidden.has(lane(n)) && stop > now)
-        tone(n.pitch, n.velocity, stop - Math.max(now, at), Math.max(now, at));
+        tone(
+          n.pitch,
+          n.velocity,
+          stop - Math.max(now, at),
+          Math.max(now, at),
+          Math.max(0, now - at),
+        );
     }
     draw();
     if (s >= duration) pause();
@@ -496,11 +543,11 @@ function draw() {
     const bpm = 60 / ((song.seconds(v.tick + 1) - s) * song.ppq);
     const info =
       Math.round(bpm) +
-      " BPM � " +
+      " BPM · " +
       meter.numerator +
       "/" +
       meter.denominator +
-      " � " +
+      " · " +
       song.ppq +
       " PPQ";
     if ($("info").textContent !== info) $("info").textContent = info;

@@ -13,12 +13,16 @@ Open **dist/index.html** in a modern desktop browser. This single file includes 
 - **Changes** shows red dotted deletions, dashed originals, green additions and yellow outlines for velocity-only edits. The arrows visit changes. Right-click an original outline to restore the note. Ctrl/Cmd + Z and Ctrl/Cmd + Y undo and redo.
 - Export writes a new file. Reopen that file to use it as the new comparison baseline.
 
+## Piano sounds
+
+Choose Grand Piano (default), Concert Grand, Modern Piano, Intimate Upright or Soft Felt in the transport. The selection is saved locally when browser storage is available. Playback and key previews use the same sound. Held notes finish in their original voice when you change presets.
+
+All five sounds use the same 30 stereo Yamaha C5 recordings from [Salamander Grand Piano](https://github.com/Tonejs/audio/tree/master/salamander) by Alexander Holm, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The original MP3s are renamed by MIDI pitch and embedded in the offline build. The engine varies attack, filtering, stereo placement, EQ, release and room response. It models velocity using dynamics and timbre from a single recorded layer.
+
 ## Development
 
 Use Node.js 22+ and npm. Run `npm ci`, then `npm run build` to create the offline file. On Windows, `npm start` builds and opens it. The HTML template, styles, logo and JavaScript modules live in `src/`. The bundler lives in `scripts/` and verification lives in `tests/`.
 
-Run `npm test` for MIDI tests. Run `npx playwright install chromium` once, then `npm run check` for the browser workflow and a two-second frame-rate sample with 12,000 notes.
+Run `npm test` for MIDI tests. Run `npx playwright install chromium` once, then `npm run check` for the editor workflow, a 12,000-note frame-rate sample, preset persistence, preview and playback signal checks, and a 48-note chord test.
 
-The editor uses Canvas and Web Audio. Preview plays a synthesized piano for every part. MIDI controller and program events are retained on export but do not drive the synth. Notes outside A0–C8 are retained outside the editable keyboard. Overlapping notes of the same pitch on one channel are paired in arrival order. Export normalizes event ordering and note-off velocities.
-
-
+The editor uses Canvas and Web Audio. Playback honors sustain pedal (CC64) by channel. Other controllers and program events are retained on export without changing the piano sound. Notes outside A0–C8 are retained outside the editable keyboard. Overlapping notes of the same pitch on one channel are paired in arrival order. Export normalizes event ordering and note-off velocities.
