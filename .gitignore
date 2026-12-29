@@ -1,3 +1,7 @@
 node_modules/
 dist/
 artifacts/
+.hyperframes-demo/
+.DS_Store
+Thumbs.db
+*.log

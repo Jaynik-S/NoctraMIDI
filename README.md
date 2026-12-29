@@ -10,7 +10,7 @@
 
 </div>
 
-https://github.com/user-attachments/assets/ec2d5200-7c94-41be-932a-7369a25f745a
+https://github.com/user-attachments/assets/4ba2462f-eda8-4c15-ad03-cbe72c8189c8
 
 Cleaning up a piano transcription? Follow both hands down to the 88-key keyboard, catch a wrong note, and fix it right where it falls. NoctraMIDI tracks every move, deletion, addition, and velocity tweak against the imported file so you can review or revert any edit at any time.
 
