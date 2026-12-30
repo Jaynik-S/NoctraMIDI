@@ -1,4 +1,5 @@
 import { pedalReleases } from "./pedal.js";
+import { separateHands, HAND_COLORS } from "./hands.js";
 import {
   createElement,
   Undo2,
@@ -10,6 +11,8 @@ import {
   Pause,
   SkipBack,
   Layers,
+  Hand,
+  Type,
   Magnet,
   Minus,
   Plus,
@@ -33,6 +36,7 @@ import {
   rect,
   line,
   bar,
+  noteLabel,
   background,
   piano,
 } from "./view.js";
@@ -88,6 +92,8 @@ Object.entries({
   home: SkipBack,
   play: Play,
   tracks: Layers,
+  hands: Hand,
+  labels: Type,
   snap: Magnet,
   minus: Minus,
   plus: Plus,
@@ -162,6 +168,9 @@ let song,
   previewTimer;
 let overlay = true,
   snap = false,
+  handMode = false,
+  showLabels = false,
+  handMap = new Map(),
   zoom = 1,
   duration = 0,
   playing = false,
@@ -180,7 +189,13 @@ const colors = [
   "#f4df80",
   "#8ce0db",
 ];
-const color = (n) => lanes.get(lane(n)).color;
+const color = (n) => {
+  if (handMode) {
+    const side = handMap.get(n.id);
+    if (side) return HAND_COLORS[side];
+  }
+  return lanes.get(lane(n)).color;
+};
 const end = (n) => n.start + n.duration;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function load(data, name) {
@@ -207,13 +222,14 @@ function load(data, name) {
     const label = document.createElement("label"),
       box = document.createElement("input"),
       dot = document.createElement("em");
+    const laneColor = colors[lanes.size % colors.length];
     box.type = "checkbox";
     box.checked = true;
-    dot.style.background = colors[lanes.size % colors.length];
+    dot.style.background = laneColor;
     lanes.set(k, {
       track: n.track,
       channel: n.channel,
-      color: dot.style.background,
+      color: laneColor,
       box,
     });
     box.onchange = () => {
@@ -322,6 +338,48 @@ function diff(a, b) {
     return "moved";
   if (a.velocity !== b.velocity) return "velocity";
 }
+const handsBtn = $("hands");
+const handsKey = "noctramidi.hands";
+const labelsBtn = $("labels");
+const labelsKey = "noctramidi.noteLabels";
+try {
+  handMode = localStorage.getItem(handsKey) === "true";
+  showLabels = localStorage.getItem(labelsKey) === "true";
+} catch {
+  /* Storage may be disabled for local files. */
+}
+handsBtn.ariaPressed = String(handMode);
+$("hand-legend").hidden = !handMode;
+labelsBtn.ariaPressed = String(showLabels);
+
+function updateHands() {
+  handMap = handMode && song ? separateHands(song, ordered) : new Map();
+}
+
+handsBtn.onclick = () => {
+  handMode = !handMode;
+  handsBtn.ariaPressed = String(handMode);
+  $("hand-legend").hidden = !handMode;
+  try {
+    localStorage.setItem(handsKey, String(handMode));
+  } catch {
+    /* Session only. */
+  }
+  updateHands();
+  draw();
+};
+
+labelsBtn.onclick = () => {
+  showLabels = !showLabels;
+  labelsBtn.ariaPressed = String(showLabels);
+  try {
+    localStorage.setItem(labelsKey, String(showLabels));
+  } catch {
+    /* Session only. */
+  }
+  draw();
+};
+
 const sustain = $("sustain");
 const sustainKey = "noctramidi.autoSustain";
 try {
@@ -363,6 +421,7 @@ function updatePlayback() {
 
 function refresh() {
   ordered = [...notes.values()].sort((a, b) => a.start - b.start);
+  updateHands();
   updatePlayback();
   changes = [];
   const totals = { deleted: 0, moved: 0, added: 0, velocity: 0 };
@@ -625,7 +684,8 @@ function draw() {
       const fill = diffType === "added" ? "#65eda2" : color(n);
       if (playing && n.start <= v.tick && end(n) > v.tick)
         active.set(n.pitch, fill);
-      c.globalAlpha = 0.5 + n.velocity / 254;
+      const alpha = 0.5 + n.velocity / 254;
+      c.globalAlpha = alpha;
       bar(r, fill);
       c.globalAlpha = 1;
       bar(
@@ -638,6 +698,7 @@ function draw() {
             : "#ffffff40",
         selected.has(n.id) ? 2 : 1,
       );
+      if (showLabels) noteLabel(r, n.pitch, fill, alpha);
       if (focus === n.id) halo(r);
     }
     let ghosts = changes;

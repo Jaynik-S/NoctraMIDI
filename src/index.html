@@ -64,6 +64,20 @@
       <div class="tools">
         <button id="tracks" popovertarget="layers">Tracks</button>
         <div id="layers" popover></div>
+        <button
+          id="hands"
+          aria-pressed="false"
+          title="Separate left hand (amber) and right hand (blue) automatically"
+        >
+          Hands
+        </button>
+        <button
+          id="labels"
+          aria-pressed="false"
+          title="Show note letters on falling notes"
+        >
+          Letters
+        </button>
         <button id="snap" title="Toggle snap" aria-pressed="false">Snap</button
         ><select id="division" aria-label="Snap division">
           <option>1/4</option>
@@ -101,6 +115,9 @@
       <span id="local">Files stay on your device</span>
       <div class="space"></div>
       <span id="range">88 keys · A0–C8</span>
+      <span id="hand-legend" class="loaded" hidden
+        ><em class="lh"></em>LH<em class="rh"></em>RH</span
+      >
       <span id="info" class="loaded"></span><i class="loaded"></i
       ><button class="loaded" id="diff" aria-pressed="true">Changes</button
       ><span class="loaded" id="summary"></span

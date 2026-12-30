@@ -291,6 +291,8 @@ footer :is(#prev, #next),
 }
 
 nav #tracks,
+nav #hands,
+nav #labels,
 nav #snap,
 footer #diff {
   padding: 0 8px;
@@ -608,6 +610,30 @@ footer {
   white-space: nowrap;
 }
 
+#hand-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#hand-legend em {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+#hand-legend em.lh {
+  background: #ffae66;
+}
+
+#hand-legend em.rh {
+  background: #68cefa;
+  margin-left: 6px;
+}
+
 #info,
 #summary {
   display: block;
@@ -668,7 +694,7 @@ body:not(.empty) :is(section, #range),
 }
 
 /* Responsive: two-row nav before timeline gets cramped */
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   nav {
     flex-wrap: wrap;
     padding: 8px 12px;
@@ -693,7 +719,7 @@ body:not(.empty) :is(section, #range),
 
 /* Responsive: compact chrome */
 @media (max-width: 900px) {
-  body:not(.empty) :is(#local, #help, #info),
+  body:not(.empty) :is(#local, #help, #info, #hand-legend),
   footer i {
     display: none;
   }
@@ -787,6 +813,7 @@ body:not(.empty) :is(section, #range),
 
   .tools {
     flex: 1 0 100%;
+    flex-wrap: wrap;
     margin-left: 0;
     gap: 4px;
   }
@@ -796,6 +823,8 @@ body:not(.empty) :is(section, #range),
   }
 
   nav #tracks,
+  nav #hands,
+  nav #labels,
   nav #snap {
     padding: 0 6px;
   }
@@ -867,6 +896,8 @@ body:not(.empty) :is(section, #range),
   #save svg,
   #diff svg,
   #tracks svg,
+  #hands svg,
+  #labels svg,
   #snap svg {
     width: 14px;
     height: 14px;
