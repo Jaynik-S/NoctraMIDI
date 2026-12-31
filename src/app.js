@@ -1,11 +1,20 @@
 import { pedalReleases } from "./pedal.js";
 import { separateHands, HAND_COLORS } from "./hands.js";
 import {
+  captureShell,
+  createSnapshot,
+  buildReviewHtml,
+  readSnapshot,
+  buildSnapshotPatch,
+  reviewFilename,
+} from "./export-html.js";
+import {
   createElement,
   Undo2,
   Redo2,
   Keyboard,
   FolderOpen,
+  FileCode2,
   Download,
   Play,
   Pause,
@@ -40,6 +49,7 @@ import {
   background,
   piano,
 } from "./view.js";
+const shell = captureShell(document);
 const $ = (id) => document.getElementById(id);
 const sound = $("sound");
 const soundKey = "noctramidi.piano";
@@ -88,6 +98,7 @@ Object.entries({
   help: Keyboard,
   open: FolderOpen,
   browse: FolderOpen,
+  "save-html": FileCode2,
   save: Download,
   home: SkipBack,
   play: Play,
@@ -152,6 +163,7 @@ function paintRange(input) {
 }
 let scrollTarget;
 let song,
+  originalBytes,
   original,
   notes,
   serial,
@@ -198,9 +210,10 @@ const color = (n) => {
 };
 const end = (n) => n.start + n.duration;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-function load(data, name) {
+function load(data, name, rawBytes = null) {
   pause();
   song = data;
+  originalBytes = rawBytes;
   pedal = pedalReleases(song);
   serial = data.notes.length;
   original = new Map(data.notes.map((n) => [n.id, Object.freeze(n)]));
@@ -212,7 +225,9 @@ function load(data, name) {
   focus = drag = null;
   $("filename").textContent = name;
   $("filename").title = name;
+  document.title = name ? `${name} — NoctraMIDI` : "NoctraMIDI";
   document.body.classList.remove("empty");
+  resize();
   hidden.clear();
   lanes.clear();
   $("layers").replaceChildren();
@@ -280,8 +295,9 @@ $("open").onclick = $("browse").onclick = () => $("file").click();
 async function read(file) {
   if (!file) return;
   try {
-    const data = parse(new Uint8Array(await file.arrayBuffer()));
-    const replace = () => load(data, file.name);
+    const rawBytes = new Uint8Array(await file.arrayBuffer());
+    const data = parse(rawBytes);
+    const replace = () => load(data, file.name, rawBytes);
     if (changes.length)
       promptUser(
         "Replace current MIDI?",
@@ -308,6 +324,22 @@ window.ondrop = (e) => {
   e.preventDefault();
   document.body.classList.remove("drag");
   read(e.dataTransfer.files[0]);
+};
+$("save-html").onclick = () => {
+  if (!song) return;
+  const baseBytes = originalBytes ?? encode(song, [...original.values()]);
+  const snapshot = createSnapshot($("filename").textContent, baseBytes, [
+    ...notes.values(),
+  ]);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([buildReviewHtml(shell, snapshot)], {
+      type: "text/html;charset=utf-8",
+    }),
+  );
+  a.download = reviewFilename($("filename").textContent);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 };
 $("save").onclick = () => {
   const a = document.createElement("a");
@@ -936,3 +968,19 @@ window.onkeydown = (e) => {
     if (selected.size) $("remove").click();
   } else if (key === "home") seek(0);
 };
+const embedded = readSnapshot(document);
+if (embedded) {
+  try {
+    load(parse(embedded.bytes), embedded.name, embedded.bytes);
+    const patch = buildSnapshotPatch(original, embedded.notes);
+    for (const n of embedded.notes) serial = Math.max(serial, n.id);
+    if (patch.length) {
+      commit(patch);
+      selected.clear();
+      inspect();
+      draw();
+    }
+  } catch (err) {
+    promptUser("Could not open embedded review", String(err));
+  }
+}

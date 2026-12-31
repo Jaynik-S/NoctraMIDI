@@ -869,6 +869,12 @@ body:not(.empty) :is(section, #range),
   }
 }
 
+@media (max-width: 520px) {
+  .export-prefix {
+    display: none;
+  }
+}
+
 @media (max-width: 400px) {
   .transport #sustain {
     padding-inline: 6px;
@@ -893,6 +899,7 @@ body:not(.empty) :is(section, #range),
   }
 
   #open svg,
+  #save-html svg,
   #save svg,
   #diff svg,
   #tracks svg,

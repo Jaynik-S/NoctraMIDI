@@ -21,7 +21,7 @@ Everything runs locally in your browser. MIDI files never leave your device, and
 1. [Launch NoctraMIDI](https://jaynik-s.github.io/NoctraMIDI/) in a modern desktop browser, then choose **Load sample** (`Nocturne in E minor.mid`) or drop a `.mid` / `.midi` file.
 2. Press **Space** to follow playback, then pause. Drag a bar sideways to fix pitch, press **Delete** to remove it, or double-click an empty lane to add a note.
 3. Right-click any dashed or dotted outline and confirm **Revert note to original?** (or **Restore deleted note?**) to snap it back cleanly.
-4. Choose **Export MIDI** to download the edited `.mid` file with original tracks, tempo, meter, and controllers intact. Reopen it to start a new comparison baseline.
+4. Choose **Export MIDI** to download the edited `.mid` file with original tracks, tempo, meter, and controllers intact, or **Export HTML** to save a standalone, self-contained NoctraMIDI review file showing every change against the original in any browser. Reopen the `.mid` file to start a new comparison baseline.
 
 > Edits live in memory. Export before closing or reloading the tab.
 

@@ -15,7 +15,15 @@
       ><button id="redo" class="loaded" title="Redo (Ctrl+Y)"></button>
       <button id="help" title="Keyboard shortcuts">Shortcuts</button>
       <button class="loaded secondary" id="open">Open</button
-      ><button class="loaded primary" id="save">Export MIDI</button>
+      ><button
+        class="loaded secondary"
+        id="save-html"
+        title="Export standalone HTML review with all changes"
+      >
+        <span><span class="export-prefix">Export </span>HTML</span></button
+      ><button class="loaded primary" id="save" title="Export edited MIDI file">
+        <span><span class="export-prefix">Export </span>MIDI</span>
+      </button>
       <input type="file" accept=".mid,.midi" hidden id="file" />
       <small id="loading" role="status">Loading piano&hellip;</small>
     </header>

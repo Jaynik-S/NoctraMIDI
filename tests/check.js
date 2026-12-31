@@ -2,7 +2,9 @@ import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { parse, encode } from "../src/midi.js";
-import { readFileSync } from "node:fs";
+import { readFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 const browser = await chromium.launch();
 try {
   const p = await browser.newPage({ viewport: { width: 1240, height: 760 } });
@@ -116,7 +118,8 @@ try {
   const dl = p.waitForEvent("download");
   await p.click("#save");
   const path = await (await dl).path();
-  const result = parse(readFileSync(path));
+  const exportedMidi = readFileSync(path);
+  const result = parse(exportedMidi);
   assert.equal(result.notes.length, 181);
   assert.ok(
     result.notes.some(
@@ -124,6 +127,70 @@ try {
     ),
   );
   assert.equal(result.notes.filter((n) => n.velocity === 127).length, 2);
+  const expectedSummary = await summary();
+  const htmlDlEvent = p.waitForEvent("download");
+  await p.click("#save-html");
+  const htmlDl = await htmlDlEvent;
+  assert.equal(htmlDl.suggestedFilename(), "Nocturne in E minor-review.html");
+  const htmlPath = join(tmpdir(), `noctramidi-check-${Date.now()}.html`);
+  await htmlDl.saveAs(htmlPath);
+  const reviewSource = readFileSync(htmlPath, "utf8");
+  assert.equal(
+    reviewSource.match(/id="noctra-snapshot"/g)?.length,
+    1,
+    "Exported HTML should contain exactly one embedded snapshot",
+  );
+  const reviewPage = await browser.newPage({
+    viewport: { width: 1240, height: 760 },
+  });
+  const reviewErrors = [];
+  reviewPage.on("pageerror", (e) => {
+    reviewErrors.push(e);
+    console.error(e);
+  });
+  reviewPage.setDefaultTimeout(3000);
+  await reviewPage.goto(pathToFileURL(htmlPath).href);
+  await reviewPage.waitForSelector("#play:enabled", { timeout: 10000 });
+  assert.equal(
+    await reviewPage.title(),
+    "Nocturne in E minor.mid — NoctraMIDI",
+  );
+  assert.equal(
+    await reviewPage.innerText("#filename"),
+    "Nocturne in E minor.mid",
+  );
+  assert.equal(await reviewPage.getAttribute("#diff", "aria-pressed"), "true");
+  assert.equal(await reviewPage.innerText("#summary"), expectedSummary);
+  assert.equal(await reviewPage.locator("#inspector").isVisible(), false);
+  assert.equal(await reviewPage.isDisabled("#undo"), false);
+  const reviewMidiDl = reviewPage.waitForEvent("download");
+  await reviewPage.click("#save");
+  assert.deepEqual(
+    readFileSync(await (await reviewMidiDl).path()),
+    exportedMidi,
+    "MIDI exported from standalone HTML review must match original export",
+  );
+  await reviewPage.keyboard.press("Control+z");
+  assert.match(
+    await reviewPage.innerText("#summary"),
+    /0 deleted · 0 moved · 0 added/,
+  );
+  await reviewPage.keyboard.press("Control+y");
+  assert.equal(await reviewPage.innerText("#summary"), expectedSummary);
+  const reExportDlEvent = reviewPage.waitForEvent("download");
+  await reviewPage.click("#save-html");
+  const reExportSource = readFileSync(
+    await (await reExportDlEvent).path(),
+    "utf8",
+  );
+  assert.equal(
+    reExportSource.match(/id="noctra-snapshot"/g)?.length,
+    1,
+    "Re-exported HTML should replace snapshot cleanly without duplicating it",
+  );
+  assert.deepEqual(reviewErrors, []);
+  await reviewPage.close();
+  unlinkSync(htmlPath);
   await p.setInputFiles("#file", path);
   await p.click("[value=ok]");
   assert.match(await summary(), /0 added/);
