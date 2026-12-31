@@ -21,6 +21,16 @@ try {
   await p.click("#help");
   assert.equal(await p.locator("dialog dt").count(), 12);
   await p.keyboard.press("Escape");
+  assert.equal(await p.getAttribute("#hands", "aria-pressed"), "false");
+  assert.equal(await p.getAttribute("#labels", "aria-pressed"), "false");
+  assert.equal(await p.locator("#hand-legend").isVisible(), false);
+  await p.click("#hands");
+  await p.click("#labels");
+  assert.equal(await p.getAttribute("#hands", "aria-pressed"), "true");
+  assert.equal(await p.getAttribute("#labels", "aria-pressed"), "true");
+  assert.equal(await p.locator("#hand-legend").isVisible(), true);
+  assert.match(await p.innerText("#summary"), /0 deleted · 0 moved · 0 added/);
+  assert.ok(await p.isDisabled("#undo"));
   for (const width of [360, 430, 600, 681, 768, 900, 961, 1024, 1240]) {
     await p.setViewportSize({ width, height: 760 });
     const clipped = await p.evaluate(() =>
@@ -128,6 +138,70 @@ try {
   assert.ok(Number(await p.inputValue("#seek")) > 0.2);
   await p.click("#home");
   assert.equal(+(await p.inputValue("#seek")), 0);
+  // Verify hand separation and note letters render distinctly on a single-track
+  // MIDI without mutating export or undo history, and persist across reload.
+  const singleTrack = encode({ ppq: 480, tracks: ["Single Piano"] }, [
+    { pitch: 36, start: 0, duration: 960, velocity: 88, track: 0, channel: 0 },
+    {
+      pitch: 48,
+      start: 240,
+      duration: 480,
+      velocity: 82,
+      track: 0,
+      channel: 0,
+    },
+    { pitch: 72, start: 0, duration: 960, velocity: 96, track: 0, channel: 0 },
+    {
+      pitch: 76,
+      start: 480,
+      duration: 480,
+      velocity: 92,
+      track: 0,
+      channel: 0,
+    },
+  ]);
+  await p.setInputFiles("#file", {
+    name: "single-hand-test.mid",
+    mimeType: "audio/midi",
+    buffer: Buffer.from(singleTrack),
+  });
+  await p.getByText("single-hand-test.mid").waitFor();
+  const canvasFrame = () =>
+    p.evaluate(() => document.querySelector("canvas").toDataURL());
+  const withBoth = await canvasFrame();
+  await p.click("#labels");
+  const handsOnly = await canvasFrame();
+  assert.notEqual(
+    withBoth,
+    handsOnly,
+    "Toggling note letters should change canvas",
+  );
+  await p.click("#hands");
+  const plainSingle = await canvasFrame();
+  assert.notEqual(
+    handsOnly,
+    plainSingle,
+    "Toggling hand separation should change canvas",
+  );
+  const dlSingle = p.waitForEvent("download");
+  await p.click("#save");
+  const plainExport = readFileSync(await (await dlSingle).path());
+  await p.click("#hands");
+  await p.click("#labels");
+  const dlBoth = p.waitForEvent("download");
+  await p.click("#save");
+  const bothExport = readFileSync(await (await dlBoth).path());
+  assert.deepEqual(bothExport, plainExport);
+  assert.ok(await p.isDisabled("#undo"));
+  await p.reload();
+  await p.click("#sample");
+  await p.waitForSelector("#play:enabled", { timeout: 10000 });
+  assert.equal(await p.getAttribute("#hands", "aria-pressed"), "true");
+  assert.equal(await p.getAttribute("#labels", "aria-pressed"), "true");
+  await p.click("#hands");
+  await p.click("#labels");
+  assert.equal(await p.getAttribute("#hands", "aria-pressed"), "false");
+  assert.equal(await p.getAttribute("#labels", "aria-pressed"), "false");
   const dense = encode(
     { ppq: 480, tracks: ["Dense"] },
     Array.from({ length: 12000 }, (_, i) => ({

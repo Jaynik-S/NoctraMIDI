@@ -54,6 +54,65 @@ export function line(x, y, a, b, color) {
   c.lineTo(a, b);
   c.stroke();
 }
+export const PITCH_NAMES = [
+  "C",
+  "C#",
+  "D",
+  "D#",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "A#",
+  "B",
+];
+export const noteName = (pitch) => PITCH_NAMES[((pitch % 12) + 12) % 12];
+const LABEL_BG = [12, 19, 27];
+const rgbCache = new Map();
+function parseRgb(color) {
+  let rgb = rgbCache.get(color);
+  if (rgb) return rgb;
+  if (color[0] === "#") {
+    const n = parseInt(color.slice(1, 7), 16);
+    rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  } else {
+    const parts = color.match(/\d+/g);
+    rgb = parts ? parts.slice(0, 3).map(Number) : [117, 218, 245];
+  }
+  rgbCache.set(color, rgb);
+  return rgb;
+}
+function labelInk(fill, alpha) {
+  const [r, g, b] = parseRgb(fill);
+  const rr = r * alpha + LABEL_BG[0] * (1 - alpha);
+  const gg = g * alpha + LABEL_BG[1] * (1 - alpha);
+  const bb = b * alpha + LABEL_BG[2] * (1 - alpha);
+  return 0.299 * rr + 0.587 * gg + 0.114 * bb > 110 ? "#06141e" : "#f2f7fb";
+}
+export function noteLabel(r, pitch, fill, alpha) {
+  const top = Math.max(0, r.y);
+  const bottom = Math.min(view.strike, r.y + r.h);
+  const visH = bottom - top;
+  if (visH < 9 || r.w < 7) return;
+  const text = noteName(pitch);
+  const maxByW = text.length > 1 ? r.w * 0.72 : r.w * 0.82;
+  const size = Math.min(11, Math.floor(Math.min(visH - 2, maxByW)));
+  if (size < 6) return;
+  const x = r.x + r.w / 2;
+  const y =
+    visH <= 24
+      ? top + visH / 2
+      : Math.max(top + size * 0.65, bottom - Math.max(7, size * 0.75));
+  c.font = `700 ${size}px Segoe UI, system-ui, sans-serif`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = labelInk(fill, alpha);
+  c.fillText(text, x, y, r.w - 1);
+  c.textAlign = "start";
+  c.textBaseline = "alphabetic";
+}
 export function bar(r, fill, stroke, width = 1) {
   c.beginPath();
   c.roundRect(r.x, r.y, r.w, r.h, Math.min(3, r.w / 3));
